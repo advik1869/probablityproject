@@ -1,0 +1,12 @@
+streamlit
+pandas
+numpy
+scipy
+statsmodels
+plotly
+seaborn
+matplotlib
+scikit-learn
+python-pptx
+fpdf
+markdown
