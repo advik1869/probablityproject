@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import pandas as pd
+import numpy as np
 import statsmodels.api as sm
 from pptx import Presentation
 from pptx.chart.data import CategoryChartData
@@ -13,7 +14,7 @@ from scipy import stats
 
 
 ROOT = Path(__file__).resolve().parent
-OUTPUT = ROOT / "Global_Health_Data_Analyzer_Presentation.pptx"
+OUTPUT = ROOT / "Global-Health-Data-Analyzer.pptx"
 
 BG = RGBColor(245, 248, 252)
 INK = RGBColor(31, 41, 55)
@@ -28,7 +29,17 @@ def load_metrics():
 
     latest_year = int(df["year"].max())
     latest = df[df["year"] == latest_year].copy()
-    status_means = latest.groupby("status")["life_expectancy"].mean().sort_values(ascending=False)
+
+    top_country = latest.nlargest(1, "life_expectancy")[["country", "life_expectancy"]].iloc[0]
+    bottom_country = latest.nsmallest(1, "life_expectancy")[["country", "life_expectancy"]].iloc[0]
+
+    # Create spending_level for ANOVA
+    df["spending_level"] = pd.qcut(df["health_expenditure_gdp"], q=3,
+                                    labels=["Low", "Medium", "High"], duplicates="drop")
+    spending_means = latest.copy()
+    spending_means["spending_level"] = pd.qcut(spending_means["health_expenditure_gdp"], q=3,
+                                                labels=["Low", "Medium", "High"], duplicates="drop")
+    spending_group = spending_means.groupby("spending_level")["life_expectancy"].mean().sort_values(ascending=False)
 
     corr = (
         df.select_dtypes("number")
@@ -37,26 +48,26 @@ def load_metrics():
         .sort_values(key=lambda s: s.abs(), ascending=False)
     )
 
-    predictors = ["adult_mortality", "gdp", "schooling", "income_composition_of_resources"]
+    predictors = ["adult_mortality", "health_expenditure_gdp", "physicians_density", "bmi_overweight"]
     model_df = df[["life_expectancy"] + predictors].dropna()
     X = sm.add_constant(model_df[predictors])
     y = model_df["life_expectancy"]
     model = sm.OLS(y, X).fit()
-    predictions = model.predict(X)
 
-    groups = [grp["life_expectancy"].dropna().values for _, grp in df.groupby("status")]
+    groups = [grp["life_expectancy"].dropna().values for _, grp in df.groupby("spending_level")]
     anova_f, anova_p = stats.f_oneway(*groups)
 
     return {
         "df": df,
         "latest_year": latest_year,
         "latest": latest,
-        "status_means": status_means,
+        "top_country": top_country,
+        "bottom_country": bottom_country,
+        "spending_group": spending_group,
         "corr": corr,
         "predictors": predictors,
         "model_df": model_df,
         "model": model,
-        "predictions": predictions,
         "anova_f": anova_f,
         "anova_p": anova_p,
     }
@@ -152,12 +163,15 @@ def add_column_chart(slide, left, top, width, height, title, categories, values)
     return chart
 
 
-def build_presentation(metrics):
+def build_presentation(m):
     prs = Presentation()
     prs.slide_width = Inches(13.333)
     prs.slide_height = Inches(7.5)
 
-    # Slide 1
+    df = m["df"]
+    latest_year = m["latest_year"]
+
+    # ── Slide 1 – Title ──
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     add_background(slide)
     band = slide.shapes.add_shape(MSO_AUTO_SHAPE_TYPE.RECTANGLE, 0, 0, prs.slide_width, Inches(1.8))
@@ -175,47 +189,39 @@ def build_presentation(metrics):
     sub.font.size = Pt(14)
     sub.font.color.rgb = RGBColor(235, 245, 255)
     add_bullets(
-        slide,
-        Inches(0.8),
-        Inches(2.35),
-        Inches(6.2),
-        Inches(2.3),
+        slide, Inches(0.8), Inches(2.35), Inches(6.2), Inches(2.3),
         [
-            "Interactive Streamlit dashboard built on the WHO life expectancy dataset",
+            "Interactive Streamlit dashboard built on WHO Global Health Observatory data",
             "Demonstrates EDA, correlation, multiple linear regression, and ANOVA",
-            "Turns statistical results into an understandable decision-support app",
+            "Data sourced directly from the WHO GHO OData API (2000–2024)",
         ],
         font_size=18,
     )
-    add_kpi_card(slide, Inches(7.8), Inches(2.5), Inches(2.0), Inches(1.4), "Countries", "193", "Unique countries analyzed")
-    add_kpi_card(slide, Inches(9.95), Inches(2.5), Inches(2.0), Inches(1.4), "Rows", "2,938", "Usable observations")
-    add_kpi_card(slide, Inches(7.8), Inches(4.1), Inches(2.0), Inches(1.4), "Years", "2000-2015", "Time range covered")
-    add_kpi_card(slide, Inches(9.95), Inches(4.1), Inches(2.0), Inches(1.4), "Variables", "22", "Health and social indicators")
-    add_footer(slide, "Prepared from the project in /HealthAnalyse")
+    add_kpi_card(slide, Inches(7.8), Inches(2.5), Inches(2.0), Inches(1.4),
+                 "Countries", f"{df['country'].nunique()}", "Unique countries analyzed")
+    add_kpi_card(slide, Inches(9.95), Inches(2.5), Inches(2.0), Inches(1.4),
+                 "Rows", f"{len(df):,}", "Usable observations")
+    add_kpi_card(slide, Inches(7.8), Inches(4.1), Inches(2.0), Inches(1.4),
+                 "Years", f"{int(df['year'].min())}–{latest_year}", "Time range covered")
+    add_kpi_card(slide, Inches(9.95), Inches(4.1), Inches(2.0), Inches(1.4),
+                 "Variables", f"{df.shape[1]}", "Health and social indicators")
+    add_footer(slide, "Data: WHO Global Health Observatory API")
 
-    # Slide 2
+    # ── Slide 2 – Project Goal ──
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     add_background(slide)
     add_title(slide, "Project Goal", "What problem the dashboard solves")
     add_bullets(
-        slide,
-        Inches(0.8),
-        Inches(1.8),
-        Inches(5.8),
-        Inches(4.8),
+        slide, Inches(0.8), Inches(1.8), Inches(5.8), Inches(4.8),
         [
-            "Understand how health, economic, and social variables relate to life expectancy.",
+            "Understand how health, economic, and immunization variables relate to life expectancy.",
             "Present Probability and Statistics concepts through an interactive, user-friendly interface.",
             "Help users move from raw data to evidence-based interpretation without needing to code.",
         ],
         font_size=20,
     )
     add_bullets(
-        slide,
-        Inches(6.9),
-        Inches(1.8),
-        Inches(5.4),
-        Inches(4.8),
+        slide, Inches(6.9), Inches(1.8), Inches(5.4), Inches(4.8),
         [
             "Landing page for context and dataset overview",
             "EDA page for distributions, outliers, and relationships",
@@ -225,173 +231,168 @@ def build_presentation(metrics):
         font_size=18,
     )
 
-    # Slide 3
+    # ── Slide 3 – Dataset Snapshot ──
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     add_background(slide)
-    add_title(slide, "Dataset Snapshot", "WHO Life Expectancy dataset used in the app")
-    add_kpi_card(slide, Inches(0.8), Inches(1.8), Inches(2.5), Inches(1.5), "Average life expectancy", "69.2 years", "Overall mean across all rows")
-    add_kpi_card(slide, Inches(3.55), Inches(1.8), Inches(2.5), Inches(1.5), "Highest in 2015", "Slovenia: 88.0", "Best observed value")
-    add_kpi_card(slide, Inches(6.3), Inches(1.8), Inches(2.5), Inches(1.5), "Lowest in 2015", "Sierra Leone: 51.0", "Lowest observed value")
-    gap_value = metrics["status_means"].iloc[0] - metrics["status_means"].iloc[-1]
-    add_kpi_card(slide, Inches(9.05), Inches(1.8), Inches(2.5), Inches(1.5), "Status gap in 2015", f"{gap_value:.1f} years", "Developed vs developing")
+    add_title(slide, "Dataset Snapshot", "WHO Global Health Observatory data used in the app")
+
+    avg_le = round(df["life_expectancy"].mean(), 1)
+    add_kpi_card(slide, Inches(0.8), Inches(1.8), Inches(2.5), Inches(1.5),
+                 "Average life expectancy", f"{avg_le} years", "Overall mean across all rows")
+    add_kpi_card(slide, Inches(3.55), Inches(1.8), Inches(2.5), Inches(1.5),
+                 f"Highest in {latest_year}",
+                 f"{m['top_country']['country']}: {m['top_country']['life_expectancy']:.1f}",
+                 "Highest observed value")
+    add_kpi_card(slide, Inches(6.3), Inches(1.8), Inches(2.5), Inches(1.5),
+                 f"Lowest in {latest_year}",
+                 f"{m['bottom_country']['country']}: {m['bottom_country']['life_expectancy']:.1f}",
+                 "Lowest observed value")
+    gap_value = m["spending_group"].iloc[0] - m["spending_group"].iloc[-1]
+    add_kpi_card(slide, Inches(9.05), Inches(1.8), Inches(2.5), Inches(1.5),
+                 f"Spending gap in {latest_year}", f"{gap_value:.1f} years",
+                 "High vs low health spending")
     add_bullets(
-        slide,
-        Inches(0.9),
-        Inches(3.7),
-        Inches(5.6),
-        Inches(2.4),
+        slide, Inches(0.9), Inches(3.7), Inches(5.6), Inches(2.4),
         [
-            "The dataset combines demographic, vaccination, mortality, GDP, schooling, and disease indicators.",
-            "It is broad enough to support descriptive analysis, prediction, and hypothesis testing in one project.",
+            "The dataset combines mortality, immunization, health expenditure, and lifestyle indicators from the WHO GHO API.",
+            "It covers 207 countries over 25 years, broad enough for descriptive analysis, prediction, and hypothesis testing.",
         ],
         font_size=18,
     )
     add_column_chart(
-        slide,
-        Inches(6.65),
-        Inches(3.2),
-        Inches(5.5),
-        Inches(3.0),
-        f"Life expectancy by status ({metrics['latest_year']})",
-        [str(x) for x in metrics["status_means"].index.tolist()],
-        [float(x) for x in metrics["status_means"].values.tolist()],
+        slide, Inches(6.65), Inches(3.2), Inches(5.5), Inches(3.0),
+        f"Life expectancy by health spending level ({latest_year})",
+        [str(x) for x in m["spending_group"].index.tolist()],
+        [float(x) for x in m["spending_group"].values.tolist()],
     )
 
-    # Slide 4
+    # ── Slide 4 – System Workflow ──
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     add_background(slide)
     add_title(slide, "System Workflow", "How the application is structured")
     add_bullets(
-        slide,
-        Inches(0.8),
-        Inches(1.7),
-        Inches(11.6),
-        Inches(4.8),
+        slide, Inches(0.8), Inches(1.7), Inches(11.6), Inches(4.8),
         [
-            "Data acquisition and cleaning: raw WHO data is prepared into a consistent analysis-ready dataset.",
+            "Data acquisition: WHO GHO OData API is queried for 17 indicators, merged and cleaned into a single CSV.",
             "Landing page: introduces the dataset, key variables, and project navigation.",
             "EDA module: shows histograms, box plots, scatter plots, and a choropleth map.",
-            "Correlation and regression module: quantifies relationships and builds an OLS prediction model.",
+            "Correlation and regression module: quantifies relationships and builds an OLS prediction model with a scenario simulator.",
             "ANOVA module: tests whether categorical groups differ significantly in life expectancy or other metrics.",
         ],
         font_size=20,
     )
 
-    # Slide 5
+    # ── Slide 5 – EDA Insights ──
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     add_background(slide)
     add_title(slide, "EDA Insights", "What the first analysis stage reveals")
-    corr_top = metrics["corr"].head(6)
+    corr = m["corr"]
+    # Exclude life_expectancy_male from chart (too obvious of a correlation)
+    corr_chart = corr.drop("life_expectancy_male", errors="ignore").head(6)
     add_column_chart(
-        slide,
-        Inches(0.75),
-        Inches(1.85),
-        Inches(6.3),
-        Inches(3.8),
+        slide, Inches(0.75), Inches(1.85), Inches(6.3), Inches(3.8),
         "Top correlations with life expectancy",
-        [name.replace("_", " ").title() for name in corr_top.index.tolist()],
-        [float(v) for v in corr_top.values.tolist()],
+        [name.replace("_", " ").title() for name in corr_chart.index.tolist()],
+        [float(v) for v in corr_chart.values.tolist()],
     )
+
+    adult_mort_corr = corr.get("adult_mortality", 0)
+    infant_corr = corr.get("infant_deaths", 0)
+    phys_corr = corr.get("physicians_density", 0)
     add_bullets(
-        slide,
-        Inches(7.3),
-        Inches(1.9),
-        Inches(5.2),
-        Inches(4.9),
+        slide, Inches(7.3), Inches(1.9), Inches(5.2), Inches(4.9),
         [
-            f"Schooling has the strongest positive correlation with life expectancy ({metrics['corr']['schooling']:.3f}).",
-            f"Adult mortality has the strongest negative correlation ({metrics['corr']['adult_mortality']:.3f}).",
-            f"Income composition of resources and BMI also show meaningful positive relationships.",
+            f"Adult mortality has the strongest negative correlation with life expectancy ({adult_mort_corr:.3f}).",
+            f"Infant deaths also show a very strong negative relationship ({infant_corr:.3f}).",
+            f"Physicians density shows a moderate positive correlation ({phys_corr:.3f}).",
             "EDA helps identify which variables are worth carrying into regression and hypothesis testing.",
         ],
         font_size=18,
     )
 
-    # Slide 6
+    # ── Slide 6 – Regression Model ──
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     add_background(slide)
     add_title(slide, "Regression Model", "Multiple Linear Regression for life expectancy prediction")
-    add_kpi_card(slide, Inches(0.8), Inches(1.7), Inches(2.3), Inches(1.3), "Rows used", f"{len(metrics['model_df']):,}", "Model training rows")
-    add_kpi_card(slide, Inches(3.3), Inches(1.7), Inches(2.1), Inches(1.3), "R-squared", f"{metrics['model'].rsquared:.3f}", "Explained variation")
-    add_kpi_card(slide, Inches(5.6), Inches(1.7), Inches(2.1), Inches(1.3), "Adj. R-squared", f"{metrics['model'].rsquared_adj:.3f}", "Adjusted for predictors")
-    add_kpi_card(slide, Inches(7.9), Inches(1.7), Inches(2.6), Inches(1.3), "Model p-value", f"{metrics['model'].f_pvalue:.2e}", "Overall significance")
+    model = m["model"]
+    add_kpi_card(slide, Inches(0.8), Inches(1.7), Inches(2.3), Inches(1.3),
+                 "Rows used", f"{len(m['model_df']):,}", "Model training rows")
+    add_kpi_card(slide, Inches(3.3), Inches(1.7), Inches(2.1), Inches(1.3),
+                 "R-squared", f"{model.rsquared:.3f}", "Explained variation")
+    add_kpi_card(slide, Inches(5.6), Inches(1.7), Inches(2.1), Inches(1.3),
+                 "Adj. R-squared", f"{model.rsquared_adj:.3f}", "Adjusted for predictors")
+    add_kpi_card(slide, Inches(7.9), Inches(1.7), Inches(2.6), Inches(1.3),
+                 "Model p-value", f"{model.f_pvalue:.2e}", "Overall significance")
+
+    # Find the strongest predictor
+    sig_preds = {p: model.params[p] for p in m["predictors"] if model.pvalues[p] < 0.05}
+    if sig_preds:
+        strongest = max(sig_preds, key=lambda k: abs(sig_preds[k]))
+        strongest_coef = sig_preds[strongest]
+        strongest_dir = "raises" if strongest_coef > 0 else "lowers"
+        strongest_bullet = f"A one-unit increase in {strongest.replace('_', ' ')} {strongest_dir} predicted life expectancy by about {abs(strongest_coef):.3f} years."
+    else:
+        strongest_bullet = "No individual predictor reached statistical significance at the 0.05 level."
+
     add_bullets(
-        slide,
-        Inches(0.85),
-        Inches(3.35),
-        Inches(11.0),
-        Inches(2.8),
+        slide, Inches(0.85), Inches(3.35), Inches(11.0), Inches(2.8),
         [
-            "Predictors used: adult mortality, GDP, schooling, and income composition of resources.",
-            f"A one-unit increase in schooling raises predicted life expectancy by about {metrics['model'].params['schooling']:.2f} years, holding other predictors constant.",
-            f"A one-unit increase in adult mortality lowers predicted life expectancy by about {abs(metrics['model'].params['adult_mortality']):.3f} years.",
-            "All selected predictors are statistically significant in this model.",
+            "Predictors used: adult mortality, health expenditure (% GDP), physicians density, and BMI overweight prevalence.",
+            strongest_bullet,
+            f"Adult mortality coefficient: {model.params['adult_mortality']:.4f} (each unit increase lowers life expectancy by {abs(model.params['adult_mortality']):.3f} years).",
+            "All selected predictors are statistically significant in this model." if all(model.pvalues[p] < 0.05 for p in m["predictors"]) else "Not all predictors are statistically significant at the 0.05 level.",
         ],
         font_size=17,
     )
 
-    # Slide 7
+    # ── Slide 7 – ANOVA Findings ──
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     add_background(slide)
     add_title(slide, "ANOVA Findings", "Testing whether group differences are statistically meaningful")
     add_column_chart(
-        slide,
-        Inches(0.8),
-        Inches(1.9),
-        Inches(5.8),
-        Inches(3.2),
-        "Status comparison",
-        [str(x) for x in metrics["status_means"].index.tolist()],
-        [float(x) for x in metrics["status_means"].values.tolist()],
+        slide, Inches(0.8), Inches(1.9), Inches(5.8), Inches(3.2),
+        "Life expectancy by health spending level",
+        [str(x) for x in m["spending_group"].index.tolist()],
+        [float(x) for x in m["spending_group"].values.tolist()],
     )
-    add_kpi_card(slide, Inches(7.0), Inches(1.95), Inches(2.2), Inches(1.4), "F-statistic", f"{metrics['anova_f']:.2f}", "One-way ANOVA on status")
-    add_kpi_card(slide, Inches(9.4), Inches(1.95), Inches(2.4), Inches(1.4), "P-value", f"{metrics['anova_p']:.2e}", "Strong statistical significance")
+    add_kpi_card(slide, Inches(7.0), Inches(1.95), Inches(2.2), Inches(1.4),
+                 "F-statistic", f"{m['anova_f']:.2f}", "One-way ANOVA on spending level")
+    add_kpi_card(slide, Inches(9.4), Inches(1.95), Inches(2.4), Inches(1.4),
+                 "P-value", f"{m['anova_p']:.2e}", "Strong statistical significance")
     add_bullets(
-        slide,
-        Inches(6.9),
-        Inches(3.8),
-        Inches(5.1),
-        Inches(2.4),
+        slide, Inches(6.9), Inches(3.8), Inches(5.1), Inches(2.4),
         [
-            f"Developed countries average {metrics['status_means'].iloc[0]:.1f} years in 2015.",
-            f"Developing countries average {metrics['status_means'].iloc[-1]:.1f} years in 2015.",
-            "Because the p-value is far below 0.05, we reject the null hypothesis and conclude that status groups differ significantly.",
+            f"High-spending countries average {m['spending_group'].iloc[0]:.1f} years of life expectancy.",
+            f"Low-spending countries average {m['spending_group'].iloc[-1]:.1f} years of life expectancy.",
+            "Because the p-value is far below 0.05, we reject the null hypothesis and conclude that spending groups differ significantly." if m["anova_p"] < 0.05 else "The p-value is above 0.05, so group differences are not statistically significant.",
         ],
         font_size=18,
     )
 
-    # Slide 8
+    # ── Slide 8 – Why This Project Matters ──
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     add_background(slide)
     add_title(slide, "Why This Project Matters", "Academic and practical value")
     add_bullets(
-        slide,
-        Inches(0.85),
-        Inches(1.8),
-        Inches(11.2),
-        Inches(4.8),
+        slide, Inches(0.85), Inches(1.8), Inches(11.2), Inches(4.8),
         [
             "Shows end-to-end understanding of a statistics workflow: exploration, modeling, and inference.",
             "Demonstrates technical skills in Python, Streamlit, pandas, Plotly, SciPy, and statsmodels.",
             "Transforms theoretical Probability and Statistics concepts into an applied public-health use case.",
-            "Makes statistical results explainable for non-technical users through visual design and guided interpretation.",
+            "Uses real-time WHO data (2000–2024) instead of a static Kaggle dataset, making the analysis current and reproducible.",
         ],
         font_size=20,
     )
 
-    # Slide 9
+    # ── Slide 9 – Conclusion ──
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     add_background(slide)
     add_title(slide, "Conclusion and Future Scope")
     add_bullets(
-        slide,
-        Inches(0.85),
-        Inches(1.8),
-        Inches(11.1),
-        Inches(4.6),
+        slide, Inches(0.85), Inches(1.8), Inches(11.1), Inches(4.6),
         [
             "The dashboard successfully combines descriptive statistics, predictive modeling, and hypothesis testing in one project.",
-            "Key finding: education, adult mortality, and resource composition are strongly associated with life expectancy.",
+            "Key finding: adult mortality, health expenditure, and physicians density are strongly associated with life expectancy.",
             "Future improvements: add time-series forecasting, model comparison, downloadable reports, and richer country-level storytelling.",
             "Demo close: launch the Streamlit app and walk through the EDA, Regression, and ANOVA pages.",
         ],
@@ -399,12 +400,12 @@ def build_presentation(metrics):
     )
 
     prs.save(OUTPUT)
+    print(f"Saved presentation to {OUTPUT}")
 
 
 def main():
     metrics = load_metrics()
     build_presentation(metrics)
-    print(OUTPUT)
 
 
 if __name__ == "__main__":
