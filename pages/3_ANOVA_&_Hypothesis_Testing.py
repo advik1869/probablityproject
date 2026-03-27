@@ -13,6 +13,7 @@ from ui_helpers import (
     load_data,
     numeric_columns,
     pretty_label,
+    render_summary_card,
 )
 
 
@@ -231,6 +232,36 @@ with tab2:
             )
         else:
             st.warning("No statistically significant main or interaction effects were detected at the 0.05 level.")
+
+        # ── Dynamic summary below graph ──
+        group_means_f1 = interaction_df.groupby(factor1)[dep_var].mean()
+        group_means_f2 = interaction_df.groupby(factor2)[dep_var].mean()
+        overall_mean = interaction_df[dep_var].mean()
+
+        best_f1 = group_means_f1.idxmax()
+        best_f1_val = group_means_f1.max()
+        worst_f1 = group_means_f1.idxmin()
+        worst_f1_val = group_means_f1.min()
+
+        best_f2 = group_means_f2.idxmax()
+        best_f2_val = group_means_f2.max()
+
+        # Check interaction significance
+        interaction_key = "C(factor_one):C(factor_two)"
+        interaction_row = anova_table[anova_table["Effect"] == interaction_key]
+        if not interaction_row.empty and float(interaction_row["PR(>F)"].iloc[0]) < 0.05:
+            interaction_note = f"The interaction between {pretty_label(factor1)} and {pretty_label(factor2)} is statistically significant, meaning the effect of one factor depends on the level of the other."
+        else:
+            interaction_note = f"The interaction between {pretty_label(factor1)} and {pretty_label(factor2)} is not statistically significant, suggesting each factor acts independently on {pretty_label(dep_var).lower()}."
+
+        summary_bullets = [
+            f"This box plot compares {pretty_label(dep_var).lower()} across groups of {pretty_label(factor1).lower()} (x-axis), colored by {pretty_label(factor2).lower()}.",
+            f"Overall mean {pretty_label(dep_var).lower()}: {overall_mean:.2f}.",
+            f"Among {pretty_label(factor1).lower()} groups, \"{best_f1}\" has the highest average ({best_f1_val:.2f}) and \"{worst_f1}\" has the lowest ({worst_f1_val:.2f}).",
+            f"Among {pretty_label(factor2).lower()} groups, \"{best_f2}\" has the highest average ({best_f2_val:.2f}).",
+            interaction_note,
+        ]
+        render_summary_card("Two-Way ANOVA Summary", summary_bullets)
 
         with st.expander("Open full two-way ANOVA table"):
             st.dataframe(anova_table.round(4), use_container_width=True)
