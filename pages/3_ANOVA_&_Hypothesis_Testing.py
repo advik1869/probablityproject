@@ -158,6 +158,25 @@ with tab1:
                 f"The p-value is above 0.05, so we do not have strong evidence that average {pretty_label(num_var).lower()} differs across {pretty_label(cat_var).lower()} groups."
             )
 
+        # ── Dynamic summary below One-Way ANOVA ──
+        overall_mean = analysis_df[num_var].mean()
+        n_groups = len(summary_by_group)
+        conclusion = (
+            f"The difference is statistically significant (p = {p_val:.3e}), meaning the groups are unlikely to have the same average."
+            if p_val < 0.05
+            else f"The difference is not statistically significant (p = {p_val:.3e}), so we cannot confirm the groups have different averages."
+        )
+        render_summary_card(
+            "One-Way ANOVA Summary",
+            [
+                f"This box plot compares {pretty_label(num_var).lower()} across {n_groups} groups of {pretty_label(cat_var).lower()}.",
+                f"Overall mean {pretty_label(num_var).lower()}: {overall_mean:.2f}.",
+                f"Highest group: \"{highest_group[cat_var]}\" (median {highest_group['median']:.2f}, mean {highest_group['mean']:.2f}).",
+                f"Lowest group: \"{lowest_group[cat_var]}\" (median {lowest_group['median']:.2f}, mean {lowest_group['mean']:.2f}).",
+                f"F-statistic: {f_stat:.3f}. {conclusion}",
+            ],
+        )
+
     with st.expander("Open group summary table"):
         st.dataframe(summary_by_group, use_container_width=True)
 
