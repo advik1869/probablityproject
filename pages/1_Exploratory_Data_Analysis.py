@@ -14,7 +14,7 @@ from ui_helpers import (
 )
 
 
-st.set_page_config(page_title="EDA", page_icon="📊", layout="wide")
+st.set_page_config(page_title="EDA", page_icon="📊", layout="wide", initial_sidebar_state="expanded")
 apply_shared_styles()
 
 df = load_data()
