@@ -34,6 +34,9 @@ def apply_shared_styles() -> None:
                     radial-gradient(circle at top left, rgba(14, 165, 233, 0.12), transparent 22%),
                     linear-gradient(180deg, #f8fbff 0%, #f3f7fc 52%, #eef4fb 100%);
             }}
+            header[data-testid="stHeader"] {{
+                display: none !important;
+            }}
             .block-container {{
                 padding-top: 1.5rem;
                 padding-bottom: 2.5rem;
