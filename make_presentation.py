@@ -49,7 +49,10 @@ def load_metrics():
     )
 
     numeric_columns = df.select_dtypes(include=[np.number]).columns.tolist()
-    predictors = [col for col in numeric_columns if col not in ["life_expectancy", "year"]]
+    predictors = [
+        col for col in ["adult_mortality", "health_expenditure_gdp", "physicians_density", "bmi_overweight", "measles_immunization"]
+        if col in numeric_columns
+    ]
     model_df = df[["life_expectancy"] + predictors].dropna()
     X = sm.add_constant(model_df[predictors])
     y = model_df["life_expectancy"]

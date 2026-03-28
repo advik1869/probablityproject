@@ -130,7 +130,11 @@ with tab2:
         index=numeric_cols.index("life_expectancy") if "life_expectancy" in numeric_cols else 0,
     )
 
-    default_predictors = [col for col in numeric_cols if col != target_var and col != "year"]
+    default_predictors = [
+        col
+        for col in ["adult_mortality", "health_expenditure_gdp", "physicians_density", "bmi_overweight", "measles_immunization"]
+        if col in numeric_cols and col != target_var
+    ]
     predictor_vars = st.multiselect("Predictor variables (X)", numeric_cols, default=default_predictors)
     predictor_vars = [col for col in predictor_vars if col != target_var]
 
