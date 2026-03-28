@@ -7,6 +7,7 @@ from ui_helpers import (
     hero,
     load_data,
     metric_tile,
+    render_navbar,
 )
 
 
@@ -14,10 +15,11 @@ st.set_page_config(
     page_title="Global Health Data Analyzer",
     page_icon="🌍",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="collapsed",
 )
 
 apply_shared_styles()
+render_navbar()
 df = load_data()
 
 guide_options = [

@@ -14,11 +14,13 @@ from ui_helpers import (
     numeric_columns,
     pretty_label,
     render_summary_card,
+    render_navbar,
 )
 
 
-st.set_page_config(page_title="ANOVA & Hypothesis Testing", page_icon="🧪", layout="wide", initial_sidebar_state="expanded")
+st.set_page_config(page_title="ANOVA & Hypothesis Testing", page_icon="🧪", layout="wide", initial_sidebar_state="collapsed")
 apply_shared_styles()
+render_navbar()
 
 df = load_data().copy()
 if "health_expenditure_gdp" in df.columns:

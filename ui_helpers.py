@@ -34,6 +34,7 @@ def apply_shared_styles() -> None:
                     radial-gradient(circle at top left, rgba(14, 165, 233, 0.12), transparent 22%),
                     linear-gradient(180deg, #f8fbff 0%, #f3f7fc 52%, #eef4fb 100%);
             }}
+            /* Hide default header */
             header[data-testid="stHeader"] {{
                 display: none !important;
             }}
@@ -520,3 +521,63 @@ def correlation_strength(value: float) -> str:
     if absolute >= 0.2:
         return "weak"
     return "very weak"
+
+
+def render_navbar():
+    st.markdown(
+        """
+        <style>
+            /* Hide Streamlit Sidebar completely */
+            [data-testid="collapsedControl"] { display: none !important; }
+            [data-testid="stSidebar"] { display: none !important; }
+            
+            /* Push main content down so navbar doesn't overlap it */
+            .stAppViewBlockContainer {
+                padding-top: 80px !important;
+            }
+
+            /* Fixed Top Navbar */
+            .sticky-navbar {
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 60px;
+                background-color: rgba(255, 255, 255, 0.85); /* Glassmorphism */
+                backdrop-filter: blur(12px);
+                -webkit-backdrop-filter: blur(12px);
+                border-bottom: 1px solid rgba(226, 232, 240, 0.8);
+                z-index: 999999;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 2rem;
+                box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            }
+
+            .sticky-navbar a {
+                color: #1e293b;
+                text-decoration: none;
+                font-weight: 600;
+                font-size: 1rem;
+                padding: 0.5rem 1rem;
+                border-radius: 6px;
+                transition: all 0.2s ease-in-out;
+                font-family: inherit;
+            }
+
+            .sticky-navbar a:hover {
+                background-color: rgba(37, 99, 235, 0.1);
+                color: #2563eb;
+            }
+        </style>
+
+        <div class="sticky-navbar">
+            <a target="_self" href="./">🏠 Home</a>
+            <a target="_self" href="Exploratory_Data_Analysis">📊 EDA</a>
+            <a target="_self" href="Correlation_&_Regression">📈 Regression</a>
+            <a target="_self" href="ANOVA_&_Hypothesis_Testing">🧪 ANOVA</a>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
