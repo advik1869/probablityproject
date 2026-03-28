@@ -270,7 +270,23 @@ def build_presentation(m):
         [float(x) for x in m["spending_group"].values.tolist()],
     )
 
-    # ── Slide 4 – System Workflow ──
+    # ── Slide 4 – Definitions of Outcomes & Variables ──
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    add_background(slide)
+    add_title(slide, "Definitions of Key Outcomes & Predictors", "Understanding the metrics used in our analysis")
+    add_bullets(
+        slide, Inches(0.8), Inches(1.8), Inches(11.6), Inches(4.8),
+        [
+            "Life Expectancy (Target Outcome): The average number of years a person is expected to live based on current mortality rates. This serves as the primary gauge of a population's overall health.",
+            "Health Expenditure (% GDP): The proportion of a nation's Gross Domestic Product spent on healthcare goods and services. A measure of economic commitment.",
+            "Adult Mortality: The probability of dying between 15 and 60 years of age per 1,000 population.",
+            "Physicians Density: Number of medical doctors per 10,000 population, reflecting healthcare access.",
+            "Immunization Coverage: The percentage of children receiving key vaccines (e.g., Measles, Polio), representing preventative health infrastructure."
+        ],
+        font_size=18,
+    )
+
+    # ── Slide 5 – System Workflow ──
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     add_background(slide)
     add_title(slide, "System Workflow", "How the application is structured")
@@ -286,7 +302,7 @@ def build_presentation(m):
         font_size=20,
     )
 
-    # ── Slide 5 – EDA Insights ──
+    # ── Slide 6 – EDA Insights ──
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     add_background(slide)
     add_title(slide, "EDA Insights", "What the first analysis stage reveals")
@@ -315,7 +331,7 @@ def build_presentation(m):
         font_size=16,
     )
 
-    # ── Slide 6 – Regression Model ──
+    # ── Slide 7 – Regression Model ──
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     add_background(slide)
     add_title(slide, "Regression Model", "Multiple Linear Regression for life expectancy prediction")
@@ -350,7 +366,7 @@ def build_presentation(m):
         font_size=17,
     )
 
-    # ── Slide 7 – ANOVA Findings ──
+    # ── Slide 8 – ANOVA Findings ──
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     add_background(slide)
     add_title(slide, "ANOVA Findings", "Testing whether group differences are statistically meaningful")
@@ -374,34 +390,49 @@ def build_presentation(m):
         font_size=18,
     )
 
-    # ── Slide 8 – Why This Project Matters ──
+    # ── Slide 9 – Real-World Utility ──
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     add_background(slide)
-    add_title(slide, "Why This Project Matters", "Academic and practical value")
+    add_title(slide, "Real-World Utility", "Why this analysis matters beyond the classroom")
     add_bullets(
         slide, Inches(0.85), Inches(1.8), Inches(11.2), Inches(4.8),
         [
-            "Shows end-to-end understanding of a statistics workflow: exploration, modeling, and inference.",
-            "Demonstrates technical skills in Python, Streamlit, pandas, Plotly, SciPy, and statsmodels.",
-            "Transforms theoretical Probability and Statistics concepts into an applied public-health use case.",
-            "Uses real-time WHO data (2000–2024) instead of a static Kaggle dataset, making the analysis current and reproducible.",
+            "Resource Allocation: Helps policymakers identify whether increasing health expenditure or improving immunization yields greater gains in life expectancy.",
+            "Benchmarking: Allows developing nations to compare their trajectories against similarly funded countries.",
+            "Crisis Identification: Highlights severe outliers (e.g., extremely low life expectancy despite moderate spending) indicating systemic healthcare failures.",
+            "Public Awareness: Translates complex global health statistics into accessible, interactive dashboards for educational and journalistic purposes.",
         ],
         font_size=20,
     )
 
-    # ── Slide 9 – Conclusion ──
+    # ── Slide 10 – Key Findings ──
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     add_background(slide)
-    add_title(slide, "Conclusion and Future Scope")
+    add_title(slide, "Key Findings", "Primary conclusions drawn from the dataset")
     add_bullets(
         slide, Inches(0.85), Inches(1.8), Inches(11.1), Inches(4.6),
         [
-            "The dashboard successfully combines descriptive statistics, predictive modeling, and hypothesis testing in one project.",
-            "Key finding: adult mortality, health expenditure, and physicians density are strongly associated with life expectancy.",
-            "Future improvements: add time-series forecasting, model comparison, downloadable reports, and richer country-level storytelling.",
-            "Demo close: launch the Streamlit app and walk through the EDA, Regression, and ANOVA pages.",
+            "Strong correlations exist: Adult mortality (negative) and Physician Density (positive) show the strongest linear associations with Life Expectancy.",
+            "Regression predictive power: The multiple linear regression model successfully explains a massive portion of the variance in global life expectancy.",
+            "Spending disparities are statistically meaningful: ANOVA confirms that categorizing countries by health expenditure reveals highly significant differences in life expectancy.",
+            "Actionable takeaway: While wealth (GDP) matters, building fundamental healthcare infrastructure (physicians, immunizations) acts as a compounding shield against mortality."
         ],
-        font_size=20,
+        font_size=18,
+    )
+
+    # ── Slide 11 – Future Scope ──
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    add_background(slide)
+    add_title(slide, "Future Scope", "Potential expansions of the project")
+    add_bullets(
+        slide, Inches(0.85), Inches(1.8), Inches(11.1), Inches(4.6),
+        [
+            "Longitudinal Trend Analysis: Moving beyond a single snapshot to perform time-series forecasting (ARIMA) on life expectancy trajectories over the next decade.",
+            "Machine Learning Integration: Upgrading the OLS regression to Random Forests or Gradient Boosting for higher predictive accuracy and non-linear relationship modeling.",
+            "Regional Groupings: Expanding ANOVA to test interactions between geographical continents and spending levels, rather than just global spending tiers.",
+            "Automated Reporting: Extending the dashboard to generate downloadable PDF/Word summaries for individual countries."
+        ],
+        font_size=19,
     )
 
     prs.save(OUTPUT)
