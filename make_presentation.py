@@ -48,7 +48,8 @@ def load_metrics():
         .sort_values(key=lambda s: s.abs(), ascending=False)
     )
 
-    predictors = ["adult_mortality", "health_expenditure_gdp", "physicians_density", "bmi_overweight"]
+    numeric_columns = df.select_dtypes(include=[np.number]).columns.tolist()
+    predictors = [col for col in numeric_columns if col not in ["life_expectancy", "year"]]
     model_df = df[["life_expectancy"] + predictors].dropna()
     X = sm.add_constant(model_df[predictors])
     y = model_df["life_expectancy"]
@@ -296,18 +297,19 @@ def build_presentation(m):
         [float(v) for v in corr_chart.values.tolist()],
     )
 
-    adult_mort_corr = corr.get("adult_mortality", 0)
-    infant_corr = corr.get("infant_deaths", 0)
-    phys_corr = corr.get("physicians_density", 0)
+    top_corr = corr.index[0]
+    top_corr_val = corr.iloc[0]
+    second_corr = corr.index[1]
+    second_corr_val = corr.iloc[1]
     add_bullets(
         slide, Inches(7.3), Inches(1.9), Inches(5.2), Inches(4.9),
         [
-            f"Adult mortality has the strongest negative correlation with life expectancy ({adult_mort_corr:.3f}).",
-            f"Infant deaths also show a very strong negative relationship ({infant_corr:.3f}).",
-            f"Physicians density shows a moderate positive correlation ({phys_corr:.3f}).",
-            "EDA helps identify which variables are worth carrying into regression and hypothesis testing.",
+            f"{top_corr.replace('_', ' ').capitalize()} has the strongest correlation with life expectancy ({top_corr_val:.3f}).",
+            f"{second_corr.replace('_', ' ').capitalize()} also shows a very strong relationship ({second_corr_val:.3f}).",
+            "This table helps identify which variables are worth carrying into regression and hypothesis testing.",
+            "Visual EDA prevents us from making assumptions about underlying data spread without verifying."
         ],
-        font_size=18,
+        font_size=16,
     )
 
     # ── Slide 6 – Regression Model ──
@@ -334,12 +336,12 @@ def build_presentation(m):
     else:
         strongest_bullet = "No individual predictor reached statistical significance at the 0.05 level."
 
+    predictors_str = ", ".join([p.replace('_', ' ') for p in m["predictors"]][:5]) + (" and others." if len(m["predictors"]) > 5 else ".")
     add_bullets(
         slide, Inches(0.85), Inches(3.35), Inches(11.0), Inches(2.8),
         [
-            "Predictors used: adult mortality, health expenditure (% GDP), physicians density, and BMI overweight prevalence.",
+            f"Predictors used include: {predictors_str}",
             strongest_bullet,
-            f"Adult mortality coefficient: {model.params['adult_mortality']:.4f} (each unit increase lowers life expectancy by {abs(model.params['adult_mortality']):.3f} years).",
             "All selected predictors are statistically significant in this model." if all(model.pvalues[p] < 0.05 for p in m["predictors"]) else "Not all predictors are statistically significant at the 0.05 level.",
         ],
         font_size=17,
