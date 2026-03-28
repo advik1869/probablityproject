@@ -39,7 +39,7 @@ def apply_shared_styles() -> None:
                 display: none !important;
             }}
             .block-container {{
-                padding-top: 1.5rem;
+                padding-top: 6rem !important;
                 padding-bottom: 2.5rem;
                 max-width: 1180px;
             }}
@@ -530,11 +530,6 @@ def render_navbar():
             /* Hide Streamlit Sidebar completely */
             [data-testid="collapsedControl"] { display: none !important; }
             [data-testid="stSidebar"] { display: none !important; }
-            
-            /* Push main content down so navbar doesn't overlap it */
-            .stAppViewBlockContainer {
-                padding-top: 80px !important;
-            }
 
             /* Fixed Top Navbar */
             .sticky-navbar {
