@@ -22,21 +22,29 @@ df = load_data()
 
 guide_options = [
     "life_expectancy",
+    "life_expectancy_male",
     "adult_mortality",
+    "infant_deaths",
     "health_expenditure_gdp",
     "physicians_density",
     "bmi_overweight",
-    "infant_deaths",
     "alcohol",
+    "measles_immunization",
+    "polio",
+    "diphtheria",
 ]
 explanations = {
-    "life_expectancy": "Average number of years a person is expected to live. This is the main outcome used across the project.",
+    "life_expectancy": "Average number of years a person is expected to live (overall population). This is the main outcome used across the project.",
+    "life_expectancy_male": "Average number of years a male is expected to live at birth. Highly correlated with overall life expectancy.",
     "adult_mortality": "Probability of dying between ages 15 and 60 per 1000 population. Higher values usually indicate worse population health.",
-    "health_expenditure_gdp": "Current health expenditure as a percentage of GDP. It reflects how much of the economy is invested in health.",
+    "infant_deaths": "Number of infant deaths per 1,000 live births in the population. Higher values push overall life expectancy down.",
+    "health_expenditure_gdp": "Current health expenditure as a percentage of GDP. It reflects how much of the economy is invested in healthcare infrastructure.",
     "physicians_density": "Number of physicians per 10,000 population. Higher density usually means better access to medical care.",
     "bmi_overweight": "Prevalence of overweight adults (BMI ≥ 25). It can reflect nutrition patterns, although it should be interpreted carefully.",
-    "infant_deaths": "Infant mortality rate per 1,000 live births. Higher values push life expectancy down.",
     "alcohol": "Total alcohol per capita consumption (litres of pure alcohol). Can reflect lifestyle patterns linked to health outcomes.",
+    "measles_immunization": "Measles immunization coverage among 1-year-olds (%). Indicates the strength of a country's routine pediatric vaccination program.",
+    "polio": "Polio (Pol3) immunization coverage among 1-year-olds (%). Another strong indicator of childhood healthcare access.",
+    "diphtheria": "Diphtheria tetanus toxoid and pertussis (DTP3) immunization coverage among 1-year-olds (%). A standard metric for global health system performance.",
 }
 
 hero(
